@@ -9,10 +9,15 @@ npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/f
 npx cap init "FNF Chart Converter" "com.fnf.chartconverter" --web-dir="www"
 npx cap add android
 
+# บังคับใช้ pack.png เป็นไอคอนแอปทุกขนาดหน้าจอ และลบ Adaptive Icon เริ่มต้นออก
 if [ -f "pack.png" ]; then
-  mkdir -p android/app/src/main/res/mipmap-xxxhdpi
-  cp pack.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-  cp pack.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+  rm -rf android/app/src/main/res/mipmap-anydpi-v26
+  for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+    mkdir -p android/app/src/main/res/$dir
+    cp pack.png android/app/src/main/res/$dir/ic_launcher.png
+    cp pack.png android/app/src/main/res/$dir/ic_launcher_round.png
+    cp pack.png android/app/src/main/res/$dir/ic_launcher_foreground.png
+  done
 fi
 
 sed -i 's/minSdkVersion = .*/minSdkVersion = 24/g' android/variables.gradle
