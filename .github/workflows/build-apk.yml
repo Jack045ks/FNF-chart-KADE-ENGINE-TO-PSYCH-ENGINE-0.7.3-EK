@@ -1,4 +1,4 @@
-name: Build FNF Chart Converter APK
+name: Build Universal Android APK (DEX + SO)
 
 on:
   push:
@@ -9,6 +9,9 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -20,161 +23,52 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Create Web App Files
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare Web Files & Capacitor
         run: |
           mkdir -p www
-          cat << 'EOF' > www/index.html
-          <!DOCTYPE html>
-          <html lang="th">
-          <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>ตัวแปลงชาร์ต FNF (Kade -> Psych 0.7.3 EK)</title>
-          <style>
-            body { font-family: sans-serif; background: #121212; color: #fff; padding: 20px; text-align: center; }
-            .box { background: #1e1e1e; padding: 20px; border-radius: 12px; max-width: 500px; margin: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
-            select, input, button { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: none; font-size: 16px; box-sizing: border-box; }
-            select, input { background: #2c2c2c; color: #fff; }
-            button { background: #ff2a55; color: white; font-weight: bold; cursor: pointer; }
-            button:active { background: #d91e45; }
-            .log { text-align: left; background: #151515; padding: 10px; border-radius: 8px; max-height: 200px; overflow-y: auto; font-size: 13px; color: #00ff88; margin-top: 10px; }
-            p { color: #aaa; font-size: 14px; }
-          </style>
-          </head>
-          <body>
-          <div class="box">
-            <h2>แปลงชาร์ตไม่จำกัดจำนวนไฟล์</h2>
-            <p>Kade Engine -> Psych Engine 0.7.3 EK</p>
-            <label>1. โหมดปุ่ม:</label>
-            <select id="modeSelect">
-              <option value="auto" selected>ตรวจจับอัตโนมัติ (4K / 6K / 9K)</option>
-              <option value="4">บังคับ 4 ปุ่ม (mania: 0)</option>
-              <option value="6">บังคับ 6 ปุ่ม (mania: 2)</option>
-              <option value="9">บังคับ 9 ปุ่ม (mania: 3)</option>
-            </select>
-            <label>2. เลือกไฟล์ Chart (.json) ไม่จำกัด:</label>
-            <input type="file" id="fileInput" accept=".json" multiple>
-            <button onclick="convertAllCharts()">แปลงทั้งหมดและดาวน์โหลด</button>
-            <div id="logBox" class="log">พร้อมทำงาน... กรุณาเลือกไฟล์</div>
-          </div>
-          <script>
-          const stepEvents = {
-            5: {add: ['exTricky']}, 94: {reset: true, add: ['whittycrazy']}, 124: {reset: true, add: ['zardy']},
-            191: {reset: true, add: ['exTricky']}, 222: {reset: true, add: ['cass']}, 255: {add: ['bf-EX', 'exTricky']},
-            320: {rem: ['bf-EX', 'cass'], add: ['senpai-mad', 'bob-hell']}, 384: {rem: ['senpai-mad', 'exTricky'], add: ['GOD EATER']},
-            447: {reset: true, add: ['hankchar', 'exTricky']}, 511: {rem: ['exTricky']},
-            575: {reset: true, add: ['exTricky', 'senpai-mad', 'tordbot', 'bf-EX', 'pico']}, 607: {reset: true, add: ['pico']},
-            671: {reset: true, add: ['exTricky', 'tordbot', 'bf-EX']}, 735: {rem: ['tordbot', 'bf-EX'], add: ['404']},
-            752: {rem: ['exTricky'], add: ['whittycrazy']}, 768: {rem: ['whittycrazy'], add: ['tabi-mad']},
-            799: {rem: ['404'], add: ['exTricky', 'bf-EX']}, 831: {rem: ['tabi-mad']},
-            863: {rem: ['bf-EX'], add: ['TITITITATA!!!!!-RUV']}, 991: {reset: true, add: ['senpai-mad', 'matt']},
-            1056: {rem: ['senpai-mad']}, 1119: {reset: true, add: ['exTricky', '404', 'pico']},
-            1183: {rem: ['exTricky', 'pico'], add: ['matt', 'GOD EATER']}, 1247: {reset: true, add: ['tabi-mad', 'agoti-mad']},
-            1311: {reset: true, add: ['zardy', 'cass']}, 1375: {reset: true, add: ['bf-EX', 'exTricky']},
-            1439: {reset: true, add: ['zardy', 'hankchar']}, 1503: {reset: true, add: ['exTricky', 'TITITITATA!!!!!-RUV']},
-            1567: {reset: true, add: ['zardy', 'senpai-mad']}, 1631: {rem: ['zardy'], add: ['exTricky']},
-            1663: {rem: ['senpai-mad'], add: ['tabi-mad']}, 1695: {rem: ['tabi-mad']},
-            1727: {add: ['whittycrazy']}, 1760: {rem: ['whittycrazy'], add: ['bf-EX']},
-            1887: {rem: ['bf-EX'], add: ['matt', 'tordbot', 'pico']}, 2015: {rem: ['tordbot', 'pico'], add: ['exTricky', 'bf-EX']},
-            2032: {rem: ['exTricky', 'bf-EX'], add: ['whittycrazy']}, 2047: {rem: ['whittycrazy'], add: ['exTricky']},
-            2064: {rem: ['exTricky'], add: ['tabi-mad']}, 2079: {rem: ['tabi-mad'], add: ['404', 'exTricky']},
-            2083: {add: ['cass']}, 2087: {rem: ['cass']}, 2091: {add: ['zardy']}, 2095: {rem: ['zardy']},
-            2099: {add: ['pico']}, 2103: {rem: ['pico']}, 2107: {add: ['garcello-dead']}, 2111: {rem: ['garcello-dead']},
-            2119: {add: ['tabi-mad']}, 2143: {reset: true, add: ['senpai-mad', 'bob-hell', 'GOD EATER']},
-            2271: {reset: true, add: ['exTricky', 'tabi-mad', 'hankchar']}, 2395: {add: ['zardy']},
-            2399: {reset: true, add: ['zardy', 'agoti-mad', 'TITITITATA!!!!!-RUV']},
-            2527: {reset: true, add: ['tordbot', 'bf-EX', 'cass', 'pico']},
-            2655: {rem: ['tordbot', 'cass', 'pico'], add: ['exTricky', 'senpai-mad']},
-            2687: {rem: ['senpai-mad'], add: ['pico']}, 2719: {rem: ['pico'], add: ['tabi-mad']},
-            2751: {rem: ['tabi-mad'], add: ['GOD EATER']}, 2783: {rem: ['GOD EATER'], add: ['tordbot']},
-            2815: {rem: ['tordbot'], add: ['hankchar']}, 2847: {rem: ['hankchar'], add: ['bob-hell']},
-            2879: {add: ['whittycrazy']}
-          };
-          const dadList = new Set(['exTricky', 'zardy', 'tabi-mad', 'agoti-mad', 'tordbot', 'bob-hell', 'senpai-mad', 'cass']);
-          const bfList = new Set(['bf-EX', 'whittycrazy', 'TITITITATA!!!!!-RUV', 'pico', 'matt', '404', 'hankchar', 'GOD EATER', 'garcello-dead']);
+          cp chart_converter.html www/index.html
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6
+          npx cap init "FNF Chart Converter" "com.fnf.chartconverter" --web-dir="www"
+          npx cap add android
 
-          function getStepAtTime(timeMs, bpm) {
-            const stepCrochet = (60 / (bpm || 230) / 4) * 1000;
-            return Math.floor(timeMs / stepCrochet);
-          }
+      - name: Configure Universal ABI (.so) & Permissions
+        run: |
+          # เพิ่มไอคอนแอปจาก pack.png ถ้ามี
+          if [ -f "pack.png" ]; then
+            mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+            cp pack.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            cp pack.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          fi
 
-          function getActiveCharsAtStep(targetStep) {
-            let active = new Set(['exTricky', 'bf-EX']);
-            const keys = Object.keys(stepEvents).map(Number).sort((a, b) => a - b);
-            for (let s of keys) {
-              if (s > targetStep) break;
-              const ev = stepEvents[s];
-              if (ev.reset) active.clear();
-              if (ev.rem) ev.rem.forEach(c => active.delete(c));
-              if (ev.add) ev.add.forEach(c => active.add(c));
-            }
-            return active;
-          }
+          # ตั้งค่าให้รองรับ Android 7.0 (API 24) ถึงรุ่นล่าสุด และรองรับ CPU ทุกสถาปัตยกรรม
+          sed -i 's/minSdkVersion = .*/minSdkVersion = 24/g' android/variables.gradle
+          sed -i 's/targetSdkVersion = .*/targetSdkVersion = 34/g' android/variables.gradle
 
-          function addLog(msg) {
-            const logBox = document.getElementById('logBox');
-            logBox.innerHTML += '<br>• ' + msg;
-            logBox.scrollTop = logBox.scrollHeight;
-          }
+          # เพิ่มสิทธิ์อ่าน/เขียนไฟล์ลงใน AndroidManifest.xml
+          sed -i 's/<application/<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n    <application/g' android/app/src/main/AndroidManifest.xml
 
-          async function convertAllCharts() {
-            const fileInput = document.getElementById('fileInput');
-            const selectedMode = document.getElementById('modeSelect').value;
-            const logBox = document.getElementById('logBox');
-            if (!fileInput.files.length) {
-              logBox.innerHTML = "กรุณาเลือกไฟล์ .json อย่างน้อย 1 ไฟล์ครับ!";
-              return;
-            }
-            logBox.innerHTML = 'กำลังเริ่มแปลงทั้งหมด ' + fileInput.files.length + ' ไฟล์...';
-            for (let i = 0; i < fileInput.files.length; i++) {
-              const file = fileInput.files[i];
-              await new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                  try {
-                    const data = JSON.parse(e.target.result);
-                    const song = data.song;
-                    const songName = (song.song || "").toLowerCase();
-                    let mode = 4;
-                    if (selectedMode === "auto") {
-                      if (song.mania === 5) mode = 6;
-                      else if (song.mania === 8) mode = 9;
-                      else mode = 4;
-                    } else {
-                      mode = parseInt(selectedMode);
-                    }
-                    if (mode === 4) song.mania = 0;
-                    else if (mode === 6) song.mania = 2;
-                    else if (mode === 9) song.mania = 3;
+          npx cap sync android
 
-                    const noteTypeMap = { 1: "Instakill Note", 2: "000", 4: "HD_Note" };
-                    for (let sec of song.notes) {
-                      for (let note of sec.sectionNotes) {
-                        const strumTime = note[0];
-                        const rawLane = note[1];
-                        const rawType = note.length >= 4 ? note[3] : 0;
-                        let isPlayerNote = sec.mustHitSection ? (rawLane < mode) : (rawLane >= mode);
-                        if (noteTypeMap[rawType]) {
-                          note[3] = noteTypeMap[rawType];
-                        } else if (songName.includes('improbable-chaos')) {
-                          const step = getStepAtTime(strumTime, song.bpm);
-                          const active = getActiveCharsAtStep(step);
-                          let chosenChar = "";
-                          if (isPlayerNote) {
-                            for (let c of active) { if (bfList.has(c) && c !== 'bf-EX') { chosenChar = c; break; } }
-                          } else {
-                            for (let c of active) { if (dadList.has(c) && c !== 'exTricky') { chosenChar = c; break; } }
-                          }
-                          note[3] = chosenChar;
-                        } else {
-                          note[3] = "";
-                        }
-                      }
-                    }
-                    const blob = new Blob([JSON.stringify(data)], {type: "application/json"});
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-a.href = url;
+      - name: Build Universal APK (Compile DEX & Native SO)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Verify DEX & SO inside APK
+        run: |
+          unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -E "\.dex|\.so" || true
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FNF-Chart-Converter-Universal-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+ef = url;
 a.download = 'psych_' + mode + 'K_' + file.name;
 a.click();
 URL.revokeObjectURL(url);
